@@ -441,11 +441,14 @@ $('#f').addEventListener('submit', async ev => {
     'Phone / Email': contact, 'Note / Blessing': $('#msg').value.trim()
   });
   try {
-    const gs = window.google && google.script && google.script.run;
-    const out = gs
-      ? await new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).saveRsvp(Object.fromEntries(data)))
-      : await fetch(SCRIPT_URL, {method:'POST', body:data}).then(r => r.json()).catch(() => ({}));
-    if (out.result !== 'success') throw new Error(out.error || 'not saved');
+    const payload = {
+      fullName: name, side: ans.family, attendance: ans.attendance,
+      days: d.join(', '), guests: String(yesIn() ? guests : 0),
+      contact: contact, note: $('#msg').value.trim()
+    };
+    const out = await fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify(payload)})
+      .then(r => r.json()).catch(() => ({}));
+    if (out.status !== 'success' && out.result !== 'success') throw new Error(out.error || 'not saved');
     thank(name, yesIn(), hall, data);
     $('#f').reset(); ans = {family:'', attendance:''}; setG(1);
     document.querySelectorAll('.choice button').forEach(c => c.setAttribute('aria-pressed', false));
